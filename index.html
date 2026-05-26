@@ -472,8 +472,9 @@ let _lastHash    = '';
 let _pollTimer   = null;
 
 // ── DB VIA CLOUDFLARE WORKER ─────────────────────────────────────────────────
-async function dbFetch(path, method = 'GET', body = null) {
+async function dbFetch(path, method = 'GET', body = null, prefer = null) {
   const headers = { 'Content-Type': 'application/json', 'x-app-password': APP_PASSWORD };
+  if (prefer) headers['Prefer'] = prefer;
   const opts = { method, headers };
   if (body) opts.body = JSON.stringify(body);
   const res = await fetch(WORKER_URL + '/db/' + path, opts);
@@ -491,7 +492,7 @@ async function dbLoad() {
 }
 
 async function dbUpsert(data) {
-  await dbFetch(TABLE + '?on_conflict=key', 'POST', { key: RECORD_KEY, data });
+  await dbFetch(TABLE, 'POST', { key: RECORD_KEY, data }, 'resolution=merge-duplicates,return=minimal');
 }
 
 // ── SYNC INDICATOR ───────────────────────────────────────────────────────────
